@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SachisHaven Interactive</title>
+<style>
+/* =========================
+BACKGROUND
+========================= */
+body{
+  margin:0;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:
+    radial-gradient(circle at 30% 20%, #5a0f1a, #0b0b0d 70%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255,255,255,0.03) 0px,
+      rgba(255,255,255,0.03) 2px,
+      transparent 2px,
+      transparent 6px
+    );
+  font-family:serif;
+  color:white;
+  overflow:hidden;
+}
+
+/* =========================
+MUSIC BOX
+========================= */
+.music-box{
+  width:320px;
+  padding:30px;
+  border-radius:18px;
+  background:#3a0810;
+  box-shadow:
+    inset 0 6px 12px rgba(0,0,0,0.8),
+    inset 0 -3px 6px rgba(255,255,255,0.05),
+    0 15px 40px rgba(0,0,0,0.7);
+  text-align:center;
+  position:relative;
+}
+
+.lid{
+  height:50px;
+  background:#4c0c16;
+  border-radius:10px 10px 0 0;
+  transform-origin:top;
+  transform:rotateX(0deg);
+  transition:transform 0.5s ease;
+  position:absolute;
+  top:0;
+  left:0;
+  right:0;
+  z-index:2;
+}
+
+.music-box.open .lid{
+  transform:rotateX(-120deg);
+}
+
+/* =========================
+PHOTO FRAME
+========================= */
+.photo-frame{
+  width:100%;
+  height:200px;
+  overflow:hidden;
+  border-radius:12px;
+  margin-bottom:30px;
+  box-shadow:
+    inset 0 3px 6px rgba(0,0,0,0.8),
+    0 8px 18px rgba(0,0,0,0.6);
+}
+
+.photo-frame img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+/* =========================
+CRANK
+========================= */
+.crank-container{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+
+.crank{
+  width:70px;
+  height:70px;
+  border-radius:50%;
+  background: radial-gradient(circle at 30% 30%, #e6e6e6, #a3a3a3 70%);
+  box-shadow:
+    inset 0 3px 6px rgba(0,0,0,0.6),
+    inset 0 -2px 4px rgba(255,255,255,0.3),
+    0 4px 12px rgba(0,0,0,0.5);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  cursor:grab;
+  font-size:24px;
+  user-select:none;
+  background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px);
+  background-size:4px 4px;
+  transition:transform 0.1s ease-out;
+  border:2px solid #555;
+}
+
+/* =========================
+FIREFLY CANVAS
+========================= */
+canvas{
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+}
+</style>
+</head>
+<body>
+
+<canvas id="fireflies"></canvas>
+
+<div class="music-box" id="box">
+  <div class="lid"></div>
+  <div class="photo-frame">
+    <img id="photo" src="">
+  </div>
+  <div class="crank-container">
+    <div id="crank" class="crank">✵</div>
+  </div>
+</div>
+
+<audio id="audio" preload="auto"></audio>
+
+<script>
+/* =========================
+FILES
+========================= */
+const photos = [
+  "photos/20260124221139100.jpg",
+  "photos/20260127101510378.jpg",
+  "photos/20260214210013735.jpg",
+  "photos/20260227110802111.jpg",
+  "photos/20260315213536369.jpg"
+];
+
+const audio = document.getElementById("audio");
+audio.src = "audio/sachiiii.wav";
+
+const crank = document.getElementById("crank");
+const photo = document.getElementById("photo");
+const box = document.getElementById("box");
+const lid = box.querySelector('.lid');
+
+photo.src = photos[0];
+
+/* =========================
+STATE VARIABLES
+========================= */
+let rotation = 0;
+let photoIndex = 0;
+let isInteracting = false;
+
+/* =========================
+FIREFLIES SETUP
+========================= */
+const canvas = document.getElementById("fireflies");
+const ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+let flies = [];
+
+function spawnFireflies() {
+  for(let i=0;i<30;i++){
+    flies.push({
+      x: window.innerWidth/2,
+      y: window.innerHeight/2,
+      dx: (Math.random()-0.5)*2,
+      dy: (Math.random()-0.5)*2,
+      life: 200+Math.random()*200,
+      size: 2+Math.random()*2
+    });
+  }
+}
+
+function drawFireflies() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  flies.forEach(f=>{
+    f.x+=f.dx;
+    f.y+=f.dy;
+    f.life--;
+    ctx.beginPath();
+    ctx.arc(f.x,f.y,f.size,0,Math.PI*2);
+    ctx.fillStyle="rgba(255,240,150,0.9)";
+    ctx.shadowColor="gold";
+    ctx.shadowBlur=12;
+    ctx.fill();
+  });
+  flies = flies.filter(f=>f.life>0);
+  requestAnimationFrame(drawFireflies);
+}
+drawFireflies();
+
+/* =========================
+CRANK INTERACTION
+========================= */
+crank.addEventListener("pointerdown", e=>{
+  crank.setPointerCapture(e.pointerId);
+  isInteracting = true;
+  box.classList.add("open");
+  spawnFireflies();
+  if(audio.paused) audio.play().catch(()=>{});
+});
+
+crank.addEventListener("pointermove", e=>{
+  if(!isInteracting) return;
+  if(e.buttons !== 1) return;
+
+  rotation += e.movementX;
+  crank.style.transform = `rotate(${rotation}deg)`;
+
+  if(Math.abs(rotation)%120 < 5){
+    photoIndex = (photoIndex + 1) % photos.length;
+    photo.src = photos[photoIndex];
+  }
+});
+
+crank.addEventListener("pointerup", e=>{
+  isInteracting = false;
+  audio.pause();
+  box.classList.remove("open");
+});
+
+</script>
+</body>
+</html>
